@@ -73,6 +73,21 @@ type pnpmV9LockYaml struct {
 	Snapshots       map[string]pnpmV9SnapshotEntry `yaml:"snapshots"`
 }
 
+type pnpmV13PackageEntry struct {
+	Integrity        string            `yaml:"integrity"`
+	Resolution       map[string]string `yaml:"resolution"`
+	Dependencies     map[string]string `yaml:"dependencies"`
+	PeerDependencies map[string]any    `yaml:"peerDependencies"`
+	Dev              bool              `yaml:"dev"`
+}
+
+// pnpmV13LockYaml represents the structure of pnpm lockfiles for versions >= 13.0.
+type pnpmV13LockYaml struct {
+	LockfileVersion string                         `yaml:"lockfileVersion"`
+	Projects        map[string]any                 `yaml:"projects"`
+	Packages        map[string]pnpmV13PackageEntry `yaml:"packages"`
+}
+
 type genericPnpmLockAdapter struct {
 	cfg             CatalogerConfig
 	licenseResolver javascriptLicenseResolver
@@ -189,8 +204,56 @@ func (p *pnpmV9LockYaml) Parse(_ float64, doc *yaml.Node) ([]pnpmPackage, error)
 	return toSortedSlice(packages), nil
 }
 
+// Parse implements the pnpmLockfileParser interface for v13+ lockfiles.
+func (p *pnpmV13LockYaml) Parse(_ float64, doc *yaml.Node) ([]pnpmPackage, error) {
+	if err := doc.Decode(p); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal pnpm v13 lockfile: %w", err)
+	}
+
+	packages := make(map[string]pnpmPackage)
+
+	for key, entry := range sortedIter(p.Packages) {
+		name, ver, ok := parsePnpmPackageKey(key, "@")
+		if !ok {
+			log.WithFields("key", key).Trace("unable to parse pnpm v13 package key")
+			continue
+		}
+
+		integrity := entry.Integrity
+		if integrity == "" {
+			integrity = entry.Resolution["integrity"]
+		}
+
+		deps := make(map[string]string)
+		for depName, info := range sortedIter(entry.PeerDependencies) {
+			if m, ok := info.(map[string]any); ok {
+				if depVer, ok := m["version"].(string); ok && depVer != "" {
+					deps[depName] = strings.SplitN(depVer, "(", 2)[0]
+				}
+			}
+		}
+		for depName, versionSpecifier := range sortedIter(entry.Dependencies) {
+			deps[depName] = strings.SplitN(versionSpecifier, "(", 2)[0]
+		}
+
+		pkgKey := name + "@" + ver
+		packages[pkgKey] = pnpmPackage{
+			Name:         name,
+			Version:      ver,
+			Integrity:    integrity,
+			Dependencies: deps,
+			Dev:          entry.Dev,
+		}
+	}
+
+	return toSortedSlice(packages), nil
+}
+
 // newPnpmLockfileParser is a factory function that returns the correct parser for the given lockfile version.
 func newPnpmLockfileParser(version float64) pnpmLockfileParser {
+	if version >= 13.0 {
+		return &pnpmV13LockYaml{}
+	}
 	if version >= 9.0 {
 		return &pnpmV9LockYaml{}
 	}

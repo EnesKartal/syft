@@ -909,3 +909,162 @@ func Test_pnpmDocumentVersion(t *testing.T) {
 		})
 	}
 }
+
+func TestParsePnpmLockV13(t *testing.T) {
+	adapter := newGenericPnpmLockAdapter(CatalogerConfig{})
+	fixture := "testdata/pnpm-v13/pnpm-lock.yaml"
+	locationSet := file.NewLocationSet(file.NewLocation(fixture))
+
+	expectedPkgs := []pkg.Package{
+		{
+			Name:      "is-number",
+			Version:   "6.0.0",
+			PURL:      "pkg:npm/is-number@6.0.0",
+			Locations: locationSet,
+			Language:  pkg.JavaScript,
+			Type:      pkg.NpmPkg,
+			Metadata: pkg.PnpmLockEntry{
+				Resolution:   pkg.PnpmLockResolution{Integrity: "sha512-Wu1VHeILBK8KAWJUAiSZQX94GmOE45Rg6/538fKwiloUu21KncEkYGPqob2oSZ5mUT73vLGrHQjKw3KMPwfDzg=="},
+				Dependencies: map[string]string{},
+			},
+		},
+		{
+			Name:      "is-odd",
+			Version:   "3.0.1",
+			PURL:      "pkg:npm/is-odd@3.0.1",
+			Locations: locationSet,
+			Language:  pkg.JavaScript,
+			Type:      pkg.NpmPkg,
+			Metadata: pkg.PnpmLockEntry{
+				Resolution: pkg.PnpmLockResolution{Integrity: "sha512-CQpnWPrDwmP1+SMHXZhtLtJv90yiyVfluGsX5iNCVkrhQtU3TQHsUWPG9wkdk9Lgd5yNpAg9jQEo90CBaXgWMA=="},
+				Dependencies: map[string]string{
+					"is-number": "6.0.0",
+				},
+			},
+		},
+	}
+
+	expectedRelationships := []artifact.Relationship{
+		{
+			From: expectedPkgs[0],
+			To:   expectedPkgs[1],
+			Type: artifact.DependencyOfRelationship,
+		},
+	}
+
+	pkgtest.TestFileParser(t, fixture, adapter.parsePnpmLock, expectedPkgs, expectedRelationships)
+}
+
+func TestParsePnpmLockV13WithPeerDependencies(t *testing.T) {
+	adapter := newGenericPnpmLockAdapter(CatalogerConfig{})
+	fixture := "testdata/pnpm-v13-peers/pnpm-lock.yaml"
+	locationSet := file.NewLocationSet(file.NewLocation(fixture))
+
+	expectedPkgs := []pkg.Package{
+		{
+			Name:      "js-tokens",
+			Version:   "4.0.0",
+			PURL:      "pkg:npm/js-tokens@4.0.0",
+			Locations: locationSet,
+			Language:  pkg.JavaScript,
+			Type:      pkg.NpmPkg,
+			Metadata: pkg.PnpmLockEntry{
+				Resolution:   pkg.PnpmLockResolution{Integrity: "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ=="},
+				Dependencies: map[string]string{},
+			},
+		},
+		{
+			Name:      "loose-envify",
+			Version:   "1.4.0",
+			PURL:      "pkg:npm/loose-envify@1.4.0",
+			Locations: locationSet,
+			Language:  pkg.JavaScript,
+			Type:      pkg.NpmPkg,
+			Metadata: pkg.PnpmLockEntry{
+				Resolution: pkg.PnpmLockResolution{Integrity: "sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q=="},
+				Dependencies: map[string]string{
+					"js-tokens": "4.0.0",
+				},
+			},
+		},
+		{
+			Name:      "react",
+			Version:   "18.2.0",
+			PURL:      "pkg:npm/react@18.2.0",
+			Locations: locationSet,
+			Language:  pkg.JavaScript,
+			Type:      pkg.NpmPkg,
+			Metadata: pkg.PnpmLockEntry{
+				Resolution: pkg.PnpmLockResolution{Integrity: "sha512-/3IjMdb2L9QbBdWiW5e3P2/npwMBaU9mHCSCUzNln0ZCYbcfTsGbTJrU/kGemdH2IWmB2ioZ+zkxtmq6g09fGQ=="},
+				Dependencies: map[string]string{
+					"loose-envify": "1.4.0",
+				},
+			},
+		},
+		{
+			Name:      "react-dom",
+			Version:   "18.2.0",
+			PURL:      "pkg:npm/react-dom@18.2.0",
+			Locations: locationSet,
+			Language:  pkg.JavaScript,
+			Type:      pkg.NpmPkg,
+			Metadata: pkg.PnpmLockEntry{
+				Resolution: pkg.PnpmLockResolution{Integrity: "sha512-6IMTriUmvsjHUjNtEDudZfuDQUoWXVxKHhlEGSk81n4YFS+r/Kl99wXiwlVXtPBtJenozv2P+hxDsw9eA7Xo6g=="},
+				Dependencies: map[string]string{
+					"loose-envify": "1.4.0",
+					"react":        "18.2.0",
+					"scheduler":    "0.23.2",
+				},
+			},
+		},
+		{
+			Name:      "scheduler",
+			Version:   "0.23.2",
+			PURL:      "pkg:npm/scheduler@0.23.2",
+			Locations: locationSet,
+			Language:  pkg.JavaScript,
+			Type:      pkg.NpmPkg,
+			Metadata: pkg.PnpmLockEntry{
+				Resolution: pkg.PnpmLockResolution{Integrity: "sha512-UOShsPwz7NrMUqhR6t0hWjFduvOzbtv7toDH1/hIrfRNIDBnnBWd0CwJTGvTpngVlmwGCdP9/Zl/tVrDqcuYzQ=="},
+				Dependencies: map[string]string{
+					"loose-envify": "1.4.0",
+				},
+			},
+		},
+	}
+
+	expectedRelationships := []artifact.Relationship{
+		{
+			From: expectedPkgs[0],
+			To:   expectedPkgs[1],
+			Type: artifact.DependencyOfRelationship,
+		},
+		{
+			From: expectedPkgs[1],
+			To:   expectedPkgs[2],
+			Type: artifact.DependencyOfRelationship,
+		},
+		{
+			From: expectedPkgs[1],
+			To:   expectedPkgs[3],
+			Type: artifact.DependencyOfRelationship,
+		},
+		{
+			From: expectedPkgs[1],
+			To:   expectedPkgs[4],
+			Type: artifact.DependencyOfRelationship,
+		},
+		{
+			From: expectedPkgs[2],
+			To:   expectedPkgs[3],
+			Type: artifact.DependencyOfRelationship,
+		},
+		{
+			From: expectedPkgs[4],
+			To:   expectedPkgs[3],
+			Type: artifact.DependencyOfRelationship,
+		},
+	}
+
+	pkgtest.TestFileParser(t, fixture, adapter.parsePnpmLock, expectedPkgs, expectedRelationships)
+}
