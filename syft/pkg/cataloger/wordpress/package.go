@@ -3,10 +3,25 @@ package wordpress
 import (
 	"context"
 
+	"github.com/anchore/packageurl-go"
 	"github.com/anchore/syft/syft/file"
 	"github.com/anchore/syft/syft/pkg"
 	"github.com/anchore/syft/syft/pkg/cataloger/internal/licenses"
 )
+
+func packageURL(slug, version string) string {
+	if slug == "" || slug == "." || slug == "/" {
+		return ""
+	}
+	return packageurl.NewPackageURL(
+		pkg.WordpressPluginPkg.PackageURLType(),
+		"",
+		slug,
+		version,
+		nil,
+		"",
+	).String()
+}
 
 func newWordpressPluginPackage(ctx context.Context, resolver file.Resolver, name, version string, m pluginData, location file.Location) pkg.Package {
 	meta := pkg.WordpressPluginEntry{
@@ -19,6 +34,7 @@ func newWordpressPluginPackage(ctx context.Context, resolver file.Resolver, name
 		Name:      name,
 		Version:   version,
 		Locations: file.NewLocationSet(location.WithAnnotation(pkg.EvidenceAnnotationKey, pkg.PrimaryEvidenceAnnotation)),
+		PURL:      packageURL(m.PluginInstallDirectory, version),
 		Language:  pkg.PHP,
 		Type:      pkg.WordpressPluginPkg,
 		Metadata:  meta,

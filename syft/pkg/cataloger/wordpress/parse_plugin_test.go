@@ -22,6 +22,7 @@ func TestParseWordpressPluginFiles(t *testing.T) {
 	var expectedPkg = pkg.Package{
 		Name:      "Akismet Anti-spam: Spam Protection",
 		Version:   "5.3",
+		PURL:      "pkg:wordpress-plugin/akismet@5.3",
 		Locations: locations,
 		Type:      pkg.WordpressPluginPkg,
 		Licenses: pkg.NewLicenseSet(
@@ -76,4 +77,5 @@ func TestParseWordpressPluginFiles_shortReads(t *testing.T) {
 	require.Len(t, pkgs, 1)
 	assert.Equal(t, "Akismet Anti-spam: Spam Protection", pkgs[0].Name)
 	assert.Equal(t, "5.3", pkgs[0].Version)
+	assert.Equal(t, "pkg:wordpress-plugin/akismet@5.3", pkgs[0].PURL)
 }
